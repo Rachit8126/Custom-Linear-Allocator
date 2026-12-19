@@ -3,7 +3,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <new>
-#include <stdexcept>
 #include <utility>
 
 namespace arena
@@ -72,9 +71,9 @@ namespace arena
 	{
 		assert((alignment & (alignment - 1)) == 0 && "alignment must be power of two");
 
-		uintptr_t current = reinterpret_cast<uintptr_t>(m_buffer) + m_offset;
+		std::uintptr_t current = reinterpret_cast<std::uintptr_t>(m_buffer) + m_offset;
 
-		uintptr_t aligned = (current + alignment - 1) & ~(alignment - 1);
+		std::uintptr_t aligned = (current + alignment - 1) & ~(alignment - 1);
 
 		size_t padding = aligned - current;
 
