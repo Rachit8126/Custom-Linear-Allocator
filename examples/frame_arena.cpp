@@ -1,13 +1,10 @@
+#include <arena/LinearAllocator.hpp>
 #include <iostream>
-#include <chrono>
-
-#include "Timer.h"
-#include "LinearAllocator.h"
 
 class TestClass
 {
 private:
-	int value =0;
+	int value = 0;
 	bool shouldPrint = false;
 public:
 	TestClass(int n, bool shouldPrint)
@@ -34,29 +31,21 @@ public:
 
 static void DefaultAllocatorExample()
 {
-	LinearAllocator allocator(1024 * 1024 * 100); // 100 MB
+	arena::LinearAllocator allocator(1024 * 1024 * 100); // 100 MB
 
+	for (int i = 0; i < 100000; i++)
 	{
-		Timer timer;
-
-		for (int i = 0; i < 100000; i++)
-		{
-			TestClass* test = allocator.make<TestClass>(10, false);
-			test->CalculateFactorial();
-		}
-
-		allocator.reset();
+		TestClass* test = allocator.make<TestClass>(10, false);
+		test->CalculateFactorial();
 	}
-	
-	{
-		Timer timer;
-		for (int i = 0; i < 100000; i++)
-		{
-			TestClass* test = new TestClass(10, false);
-			test->CalculateFactorial();
-			delete test;
-		}
-	}
+
+	size_t usageBefore = allocator.used();
+	std::cout << "Usage before: " << usageBefore << "\n";
+
+	allocator.reset();
+
+	size_t usageAfter = allocator.used();
+	std::cout << "Usage after: " << usageAfter << "\n";
 }
 
 int main()

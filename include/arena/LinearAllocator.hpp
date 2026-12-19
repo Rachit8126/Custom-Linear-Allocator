@@ -1,0 +1,110 @@
+#pragma once
+#include <cassert>
+#include <cstddef>
+#include <cstdint>
+#include <new>
+#include <stdexcept>
+#include <utility>
+
+namespace arena
+{
+	class LinearAllocator
+	{
+	public:
+		LinearAllocator(size_t capacity);
+
+		LinearAllocator(LinearAllocator&& o) noexcept;
+
+		LinearAllocator(const LinearAllocator&) = delete;
+		LinearAllocator& operator=(const LinearAllocator&) = delete;
+
+		~LinearAllocator();
+
+		void* allocate(size_t size, size_t alignment = alignof(std::max_align_t));
+
+		void reset() noexcept;
+
+		size_t save() const noexcept;
+
+		void restore(size_t marker);
+
+		size_t used() const noexcept;
+		size_t remaining() const noexcept;
+		size_t capacity() const noexcept;
+
+		template<typename T, typename... Args>
+		T* make(Args&&... args) {
+			void* mem = allocate(sizeof(T), alignof(T));
+			return new (mem) T(std::forward<Args>(args)...);
+		}
+
+		template<typename T>
+		T* make_array(size_t count) {
+			void* mem = allocate(sizeof(T) * count, alignof(T));
+			T* arr = static_cast<T*>(mem);
+			for (size_t i = 0; i < count; ++i)
+				new (arr + i) T();
+			return arr;
+		}
+	private:
+		std::byte* m_buffer;
+		size_t     m_capacity;
+		size_t     m_offset;
+	};
+
+	inline LinearAllocator::LinearAllocator(size_t capacity) : m_capacity(capacity), m_offset(0)
+	{
+		m_buffer = static_cast<std::byte*>(::operator new(m_capacity));
+	}
+
+	inline LinearAllocator::LinearAllocator(LinearAllocator&& o) noexcept : m_buffer(o.m_buffer), m_capacity(o.m_capacity), m_offset(o.m_offset)
+	{
+		o.m_buffer = nullptr;
+		o.m_capacity = o.m_offset = 0;
+	}
+
+	inline LinearAllocator::~LinearAllocator()
+	{
+		::operator delete(m_buffer);
+	}
+
+	inline void* LinearAllocator::allocate(size_t size, size_t alignment)
+	{
+		assert((alignment & (alignment - 1)) == 0 && "alignment must be power of two");
+
+		uintptr_t current = reinterpret_cast<uintptr_t>(m_buffer) + m_offset;
+
+		uintptr_t aligned = (current + alignment - 1) & ~(alignment - 1);
+
+		size_t padding = aligned - current;
+
+		if (m_offset + padding + size > m_capacity)
+		{
+			throw std::bad_alloc();
+		}
+
+		m_offset += padding + size;
+
+		return reinterpret_cast<void*>(aligned);
+	}
+
+	inline void LinearAllocator::reset() noexcept
+	{
+		m_offset = 0;
+	}
+
+	inline size_t LinearAllocator::save() const noexcept
+	{
+		return m_offset;
+	}
+
+	inline void LinearAllocator::restore(size_t marker)
+	{
+		assert(marker <= m_offset);
+		m_offset = marker;
+	}
+
+	inline size_t LinearAllocator::used()      const noexcept { return m_offset; }
+	inline size_t LinearAllocator::remaining() const noexcept { return m_capacity - m_offset; }
+	inline size_t LinearAllocator::capacity()  const noexcept { return m_capacity; }
+}
