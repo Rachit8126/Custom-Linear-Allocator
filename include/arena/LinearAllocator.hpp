@@ -69,6 +69,7 @@ namespace arena
 
 	inline void* LinearAllocator::allocate(size_t size, size_t alignment)
 	{
+		assert(alignment != 0 && "alignment must be non zero");
 		assert((alignment & (alignment - 1)) == 0 && "alignment must be power of two");
 
 		std::uintptr_t current = reinterpret_cast<std::uintptr_t>(m_buffer) + m_offset;
