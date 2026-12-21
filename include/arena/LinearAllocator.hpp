@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <limits>
 #include <new>
+#include <type_traits>
 #include <utility>
 
 namespace arena
@@ -37,6 +38,8 @@ namespace arena
 		template<typename T, typename... Args>
 		T* make(Args&&... args)
 		{
+			static_assert(std::is_trivially_destructible_v <T>, "use make_tracked, or a trivially destructible type");
+
 			void* mem = allocate(sizeof(T), alignof(T));
 			return new (mem) T(std::forward<Args>(args)...);
 		}
@@ -44,6 +47,8 @@ namespace arena
 		template<typename T>
 		T* make_array(size_t count)
 		{
+			static_assert(std::is_trivially_destructible_v <T>, "use make_tracked, or a trivially destructible type");
+
 			if (count > (std::numeric_limits<size_t>::max() / sizeof(T)))
 			{
 				throw std::bad_alloc();
