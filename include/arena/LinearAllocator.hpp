@@ -2,6 +2,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <new>
 #include <utility>
 
@@ -32,13 +33,20 @@ namespace arena
 		size_t capacity() const noexcept;
 
 		template<typename T, typename... Args>
-		T* make(Args&&... args) {
+		T* make(Args&&... args)
+		{
 			void* mem = allocate(sizeof(T), alignof(T));
 			return new (mem) T(std::forward<Args>(args)...);
 		}
 
 		template<typename T>
-		T* make_array(size_t count) {
+		T* make_array(size_t count)
+		{
+			if (count > (std::numeric_limits<size_t>::max() / sizeof(T)))
+			{
+				throw std::bad_alloc();
+			}
+
 			void* mem = allocate(sizeof(T) * count, alignof(T));
 			T* arr = static_cast<T*>(mem);
 			for (size_t i = 0; i < count; ++i)
@@ -78,7 +86,7 @@ namespace arena
 
 		size_t padding = aligned - current;
 
-		if (m_offset + padding + size > m_capacity)
+		if (padding > remaining() || size > remaining() - padding)
 		{
 			throw std::bad_alloc();
 		}
