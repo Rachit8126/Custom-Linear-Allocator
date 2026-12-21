@@ -22,6 +22,8 @@ namespace arena
 
 		void* allocate(size_t size, size_t alignment = alignof(std::max_align_t));
 
+		void* try_allocate(size_t size, size_t alignment = alignof(std::max_align_t)) noexcept;
+
 		void reset() noexcept;
 
 		size_t save() const noexcept;
@@ -75,7 +77,7 @@ namespace arena
 		::operator delete(m_buffer);
 	}
 
-	inline void* LinearAllocator::allocate(size_t size, size_t alignment)
+	inline void* LinearAllocator::try_allocate(size_t size, size_t alignment) noexcept
 	{
 		assert(alignment != 0 && "alignment must be non zero");
 		assert((alignment & (alignment - 1)) == 0 && "alignment must be power of two");
@@ -88,12 +90,24 @@ namespace arena
 
 		if (padding > remaining() || size > remaining() - padding)
 		{
-			throw std::bad_alloc();
+			return nullptr;
 		}
 
 		m_offset += padding + size;
 
 		return reinterpret_cast<void*>(aligned);
+	}
+
+	inline void* LinearAllocator::allocate(size_t size, size_t alignment)
+	{
+		void* ptr = try_allocate(size, alignment);
+
+		if (ptr == nullptr)
+		{
+			throw std::bad_alloc();
+		}
+
+		return ptr;
 	}
 
 	inline void LinearAllocator::reset() noexcept
