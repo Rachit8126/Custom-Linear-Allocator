@@ -15,6 +15,7 @@ namespace arena
 		LinearAllocator(size_t capacity);
 
 		LinearAllocator(LinearAllocator&& o) noexcept;
+		LinearAllocator& operator=(LinearAllocator&& o) noexcept;
 
 		LinearAllocator(const LinearAllocator&) = delete;
 		LinearAllocator& operator=(const LinearAllocator&) = delete;
@@ -75,6 +76,25 @@ namespace arena
 	{
 		o.m_buffer = nullptr;
 		o.m_capacity = o.m_offset = 0;
+	}
+
+	inline LinearAllocator& LinearAllocator::operator=(LinearAllocator&& o) noexcept
+	{
+		if (&o == this)
+		{
+			return *this;
+		}
+
+		::operator delete(m_buffer);
+
+		m_buffer = o.m_buffer;
+		m_capacity = o.m_capacity;
+		m_offset = o.m_offset;
+
+		o.m_buffer = nullptr;
+		o.m_capacity = o.m_offset = 0;
+
+		return *this;
 	}
 
 	inline LinearAllocator::~LinearAllocator()
