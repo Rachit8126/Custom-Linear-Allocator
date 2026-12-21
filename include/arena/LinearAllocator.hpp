@@ -192,6 +192,21 @@ namespace arena
 	inline void LinearAllocator::restore(size_t marker)
 	{
 		assert(marker <= m_offset);
+
+		while (m_head != nullptr)
+		{
+			std::byte* recordptr = reinterpret_cast<std::byte*>(m_head);
+
+			if (recordptr >= (m_buffer + marker))
+			{
+				m_head->func(m_head->obj);
+				m_head = m_head->prev;
+				continue;
+			}
+
+			break;
+		}
+
 		m_offset = marker;
 	}
 
