@@ -45,6 +45,24 @@ namespace arena
 			return new (mem) T(std::forward<Args>(args)...);
 		}
 
+		template<typename T, typename... Args>
+		T* make_tracked(Args&&... args)
+		{
+			void* recordMem = allocate(sizeof(Record), alignof(Record));
+			Record* record = new (recordMem) Record();
+
+			void* mem = allocate(sizeof(T), alignof(T));
+			T* obj = new (mem) T(std::forward<Args>(args)...);
+
+			record->func = &destroy<T>;
+			record->obj = obj;
+			record->prev = m_head;
+
+			m_head = record;
+
+			return obj;
+		}
+
 		template<typename T>
 		T* make_array(size_t count)
 		{
@@ -62,9 +80,26 @@ namespace arena
 			return arr;
 		}
 	private:
+		struct Record
+		{
+			void* obj;
+			void(*func)(void*);
+			Record* prev;
+		};
+
 		std::byte* m_buffer;
 		size_t     m_capacity;
 		size_t     m_offset;
+
+		Record* m_head = nullptr;
+
+		template<typename T>
+		static void destroy(void* p)
+		{
+			static_cast<T*>(p)->~T();
+		}
+
+		void clear_objects() noexcept;
 	};
 
 	inline LinearAllocator::LinearAllocator(size_t capacity) : m_capacity(capacity), m_offset(0)
@@ -72,8 +107,9 @@ namespace arena
 		m_buffer = static_cast<std::byte*>(::operator new(m_capacity));
 	}
 
-	inline LinearAllocator::LinearAllocator(LinearAllocator&& o) noexcept : m_buffer(o.m_buffer), m_capacity(o.m_capacity), m_offset(o.m_offset)
+	inline LinearAllocator::LinearAllocator(LinearAllocator&& o) noexcept : m_buffer(o.m_buffer), m_capacity(o.m_capacity), m_offset(o.m_offset), m_head(o.m_head)
 	{
+		o.m_head = nullptr;
 		o.m_buffer = nullptr;
 		o.m_capacity = o.m_offset = 0;
 	}
@@ -85,13 +121,17 @@ namespace arena
 			return *this;
 		}
 
+		this->clear_objects();
+
 		::operator delete(m_buffer);
 
 		m_buffer = o.m_buffer;
 		m_capacity = o.m_capacity;
 		m_offset = o.m_offset;
+		m_head = o.m_head;
 
 		o.m_buffer = nullptr;
+		o.m_head = nullptr;
 		o.m_capacity = o.m_offset = 0;
 
 		return *this;
@@ -99,6 +139,8 @@ namespace arena
 
 	inline LinearAllocator::~LinearAllocator()
 	{
+		clear_objects();
+
 		::operator delete(m_buffer);
 	}
 
@@ -137,6 +179,8 @@ namespace arena
 
 	inline void LinearAllocator::reset() noexcept
 	{
+		clear_objects();
+
 		m_offset = 0;
 	}
 
@@ -154,4 +198,13 @@ namespace arena
 	inline size_t LinearAllocator::used()      const noexcept { return m_offset; }
 	inline size_t LinearAllocator::remaining() const noexcept { return m_capacity - m_offset; }
 	inline size_t LinearAllocator::capacity()  const noexcept { return m_capacity; }
+
+	inline void LinearAllocator::clear_objects() noexcept
+	{
+		while (m_head != nullptr)
+		{
+			m_head->func(m_head->obj);
+			m_head = m_head->prev;
+		}
+	}
 }
