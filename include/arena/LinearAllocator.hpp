@@ -2,6 +2,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <new>
 #include <type_traits>
@@ -80,6 +81,8 @@ namespace arena
 			return arr;
 		}
 	private:
+		static constexpr unsigned char DEBUG_FILL_BYTE = 0xCD;
+
 		struct Record
 		{
 			void* obj;
@@ -100,6 +103,7 @@ namespace arena
 		}
 
 		void clear_objects() noexcept;
+		static void fill_memory(std::byte* start, std::byte* end) noexcept;
 	};
 
 	inline LinearAllocator::LinearAllocator(size_t capacity) : m_capacity(capacity), m_offset(0)
@@ -181,6 +185,10 @@ namespace arena
 	{
 		clear_objects();
 
+#ifndef NDEBUG
+		fill_memory(m_buffer, m_buffer + used());
+#endif // !NDEBUG
+
 		m_offset = 0;
 	}
 
@@ -207,6 +215,10 @@ namespace arena
 			break;
 		}
 
+#ifndef NDEBUG
+		fill_memory(m_buffer + marker, m_buffer + m_offset);
+#endif // !NDEBUG
+
 		m_offset = marker;
 	}
 
@@ -221,5 +233,19 @@ namespace arena
 			m_head->func(m_head->obj);
 			m_head = m_head->prev;
 		}
+	}
+
+	inline void LinearAllocator::fill_memory(std::byte* start, std::byte* end) noexcept
+	{
+		assert(end >= start && "end cannot be less than start");
+
+		if (start == nullptr || end == nullptr)
+		{
+			return;
+		}
+
+		size_t size = end - start;
+
+		std::memset(start, DEBUG_FILL_BYTE, size);
 	}
 }
