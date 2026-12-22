@@ -1,5 +1,8 @@
 #include <arena/LinearAllocator.hpp>
+#include <arena/PmrArena.hpp>
+#include <arena/ScopedMarker.hpp>
 #include <iostream>
+#include <unordered_map>
 
 class TestClass
 {
