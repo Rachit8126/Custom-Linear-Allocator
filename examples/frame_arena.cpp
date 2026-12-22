@@ -1,4 +1,5 @@
 #include <arena/LinearAllocator.hpp>
+#include <arena/ScopedMarker.hpp>
 #include <iostream>
 
 class TestClass
