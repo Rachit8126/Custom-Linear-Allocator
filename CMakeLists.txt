@@ -44,3 +44,6 @@ FetchContent_MakeAvailable(doctest)
 
 add_executable(arena_tests tests/arena_tests.cpp)
 target_link_libraries(arena_tests PRIVATE doctest::doctest arena::arena)
+
+enable_testing()
+add_test(NAME arena_tests COMMAND arena_tests)
