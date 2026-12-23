@@ -31,3 +31,16 @@ configure_package_config_file(
 
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/arenaConfig.cmake
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/arena)
+
+include(FetchContent)
+
+FetchContent_Declare(
+    doctest
+    GIT_REPOSITORY https://github.com/doctest/doctest.git
+    GIT_TAG v2.5.3
+)
+
+FetchContent_MakeAvailable(doctest)
+
+add_executable(arena_tests tests/arena_tests.cpp)
+target_link_libraries(arena_tests PRIVATE doctest::doctest arena::arena)
