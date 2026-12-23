@@ -2,10 +2,31 @@
 #include <arena/LinearAllocator.hpp>
 #include <doctest/doctest.h>
 
-TEST_CASE("Creates a valid allocator and checks default values") {
+TEST_CASE("Creates a valid allocator and checks default values")
+{
 	arena::LinearAllocator allocator(1024 * 1024);
 
 	CHECK(allocator.capacity() == 1024 * 1024);
 	CHECK(allocator.used() == 0);
 	CHECK(allocator.remaining() == 1024 * 1024);
+}
+
+TEST_CASE("Allocator Alignment")
+{
+	arena::LinearAllocator allocator(1024);
+
+	for (auto alignment : { 8, 16, 64 })
+	{
+		CAPTURE(alignment);
+
+		allocator.try_allocate(1, 1);
+
+		void* ptr = allocator.try_allocate(alignment, alignment);
+
+		REQUIRE(ptr != nullptr);
+
+		std::uintptr_t address = reinterpret_cast<std::uintptr_t>(ptr);
+
+		CHECK(address % alignment == 0);
+	}
 }
