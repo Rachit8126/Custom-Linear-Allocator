@@ -11,7 +11,7 @@ TEST_CASE("Creates a valid allocator and checks default values")
 	CHECK(allocator.remaining() == 1024 * 1024);
 }
 
-TEST_CASE("Allocator Alignment")
+TEST_CASE("Allocator Alignment Test")
 {
 	arena::LinearAllocator allocator(1024);
 
@@ -29,4 +29,22 @@ TEST_CASE("Allocator Alignment")
 
 		CHECK(address % alignment == 0);
 	}
+}
+
+TEST_CASE("Arena Exhaustion Test")
+{
+	arena::LinearAllocator allocator(64);
+
+	void* ptr = allocator.try_allocate(64, 1);
+
+	REQUIRE(ptr != nullptr);
+
+	CHECK(allocator.remaining() == 0);
+
+	ptr = allocator.try_allocate(1, 1);
+
+	CHECK(ptr == nullptr);
+	CHECK(allocator.used() == 64);
+
+	CHECK_THROWS_AS(allocator.allocate(1, 1), std::bad_alloc);
 }
