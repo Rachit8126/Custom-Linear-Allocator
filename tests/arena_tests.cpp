@@ -48,3 +48,23 @@ TEST_CASE("Arena Exhaustion Test")
 
 	CHECK_THROWS_AS(allocator.allocate(1, 1), std::bad_alloc);
 }
+
+TEST_CASE("oversized requests are rejected")
+{
+	arena::LinearAllocator allocator(64);
+
+	allocator.try_allocate(1, 1);
+
+	size_t used = allocator.used();
+
+	size_t count = (std::numeric_limits<size_t>::max() / 4) + 2;
+
+	CHECK_THROWS_AS(allocator.make_array<int>(count), std::bad_alloc);
+
+	CHECK(allocator.used() == used);
+
+	void* ptr = allocator.try_allocate(std::numeric_limits<size_t>::max(), 1);
+
+	CHECK(ptr == nullptr);
+	CHECK(allocator.used() == used);
+}
