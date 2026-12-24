@@ -1,5 +1,6 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <arena/LinearAllocator.hpp>
+#include <arena/ScopedMarker.hpp>
 #include <doctest/doctest.h>
 
 TEST_CASE("Creates a valid allocator and checks default values")
@@ -67,4 +68,50 @@ TEST_CASE("oversized requests are rejected")
 
 	CHECK(ptr == nullptr);
 	CHECK(allocator.used() == used);
+}
+
+TEST_CASE("restore or exceptions restores arena offset")
+{
+	arena::LinearAllocator allocator(1024);
+
+	allocator.try_allocate(1, 1);
+	size_t offset = allocator.save();
+	allocator.try_allocate(1, 1);
+
+	allocator.restore(offset);
+
+	CHECK(allocator.used() == offset);
+
+	{
+		arena::ScopedMarker marker_outer(allocator);
+		allocator.try_allocate(1, 1);
+
+		{
+			arena::ScopedMarker marker_midddle(allocator);
+			allocator.try_allocate(1, 1);
+
+			{
+				arena::ScopedMarker marker_inner(allocator);
+				allocator.try_allocate(1, 1);
+			}
+
+			CHECK(allocator.used() == 3);
+		}
+		CHECK(allocator.used() == 2);
+	}
+
+	CHECK(allocator.used() == 1);
+
+	try
+	{
+		arena::ScopedMarker marker(allocator);
+		allocator.try_allocate(1, 1);
+		throw 1;
+	}
+	catch (int)
+	{
+
+	}
+
+	CHECK(allocator.used() == 1);
 }
