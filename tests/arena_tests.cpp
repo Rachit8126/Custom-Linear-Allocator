@@ -203,3 +203,28 @@ TEST_CASE("move constructor")
 
 	REQUIRE(tracker.size() == 1);
 }
+
+TEST_CASE("Move assignment")
+{
+	std::vector<int> tracker = {};
+
+	{
+		arena::LinearAllocator allocator_a(1024);
+		arena::LinearAllocator allocator_b(1024);
+
+		allocator_a.make_tracked<Spy>(0, tracker);
+		allocator_b.make_tracked<Spy>(1, tracker);
+
+		allocator_b = std::move(allocator_a);
+
+		REQUIRE(tracker.size() == 1);
+		CHECK(tracker[0] == 1);
+
+		CHECK(allocator_a.capacity() == 0);
+		CHECK(allocator_a.used() == 0);
+	}
+
+	REQUIRE(tracker.size() == 2);
+	CHECK(tracker[0] == 1);
+	CHECK(tracker[1] == 0);
+}
