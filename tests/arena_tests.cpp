@@ -175,3 +175,31 @@ TEST_CASE("make_tracked destructors runs in reverse order")
 	REQUIRE(tracker.size() == 1);
 	CHECK(tracker[0] == 0);
 }
+
+TEST_CASE("move constructor")
+{
+	std::vector<int> tracker = {};
+
+	{
+		arena::LinearAllocator allocator_a(1024);
+
+		allocator_a.make_tracked<Spy>(0, tracker);
+
+		allocator_a.try_allocate(1, 1);
+
+		size_t capacity = allocator_a.capacity();
+		size_t used = allocator_a.used();
+
+		arena::LinearAllocator allocator_b = std::move(allocator_a);
+
+		CHECK(allocator_a.capacity() == 0);
+		CHECK(allocator_a.used() == 0);
+
+		CHECK(allocator_b.capacity() == capacity);
+		CHECK(allocator_b.used() == used);
+
+		REQUIRE(tracker.size() == 0);
+	}
+
+	REQUIRE(tracker.size() == 1);
+}
