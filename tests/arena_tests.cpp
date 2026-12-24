@@ -1,7 +1,9 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <arena/LinearAllocator.hpp>
+#include <arena/PmrArena.hpp>
 #include <arena/ScopedMarker.hpp>
 #include <doctest/doctest.h>
+#include <unordered_map>
 #include <vector>
 
 TEST_CASE("Creates a valid allocator and checks default values")
@@ -248,3 +250,45 @@ TEST_CASE("peak after move")
 	CHECK(allocator_a.peak() == 0);
 }
 #endif // !NDEBUG
+
+TEST_CASE("pmr arena test")
+{
+	arena::LinearAllocator allocator(1024);
+
+	arena::PmrArena arena(allocator);
+
+	std::pmr::vector<int> v(&arena);
+	v.reserve(10);
+
+	for (int i = 0; i < 10; i++)
+	{
+		v.push_back(i);
+	}
+
+	size_t used = allocator.used();
+	REQUIRE(used > 0);
+
+	for (int i = 0; i < 10; i++)
+	{
+		CHECK(v[i] == i);
+	}
+
+	std::pmr::unordered_map<int, int> map(&arena);
+	map.reserve(10);
+
+	for (int i = 0; i < 10; i++)
+	{
+		map[i] = i * 2;
+	}
+
+	REQUIRE(allocator.used() > used);
+
+	for (int i = 0; i < 10; i++)
+	{
+		CHECK(map[i] == i * 2);
+	}
+
+	std::pmr::vector<int> v2(&arena);
+
+	CHECK_THROWS_AS(v2.reserve(1000), std::bad_alloc);
+}
