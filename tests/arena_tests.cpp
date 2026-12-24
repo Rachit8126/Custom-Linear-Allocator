@@ -228,3 +228,23 @@ TEST_CASE("Move assignment")
 	CHECK(tracker[0] == 1);
 	CHECK(tracker[1] == 0);
 }
+
+#ifndef NDEBUG
+TEST_CASE("peak after move")
+{
+	arena::LinearAllocator allocator_a(1024);
+
+	allocator_a.try_allocate(2, 1);
+
+	allocator_a.reset();
+	CHECK(allocator_a.used() == 0);
+
+	size_t peak = allocator_a.peak();
+	REQUIRE(peak == 2);
+
+	arena::LinearAllocator allocator_b = std::move(allocator_a);
+
+	CHECK(allocator_b.peak() == peak);
+	CHECK(allocator_a.peak() == 0);
+}
+#endif // !NDEBUG
