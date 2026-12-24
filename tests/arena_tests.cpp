@@ -2,6 +2,7 @@
 #include <arena/LinearAllocator.hpp>
 #include <arena/ScopedMarker.hpp>
 #include <doctest/doctest.h>
+#include <vector>
 
 TEST_CASE("Creates a valid allocator and checks default values")
 {
@@ -114,4 +115,63 @@ TEST_CASE("restore or exceptions restores arena offset")
 	}
 
 	CHECK(allocator.used() == 1);
+}
+
+struct Spy
+{
+	int id;
+	std::vector<int>& tracker;
+
+	Spy(int id, std::vector<int>& tracker) : id(id), tracker(tracker)
+	{
+
+	}
+
+	~Spy()
+	{
+		tracker.push_back(id);
+	}
+};
+
+TEST_CASE("make_tracked destructors runs in reverse order")
+{
+	std::vector<int> tracker = {};
+
+	{
+		arena::LinearAllocator allocator(1024);
+
+		for (int i = 1; i <= 3; i++)
+		{
+			allocator.make_tracked<Spy>(i, tracker);
+		}
+
+		REQUIRE(tracker.size() == 0);
+
+		allocator.reset();
+
+		REQUIRE(tracker.size() == 3);
+
+		for (int i = 3; i > 0; i--)
+		{
+			CHECK(tracker[3 - i] == i);
+		}
+
+		tracker.clear();
+
+		allocator.make_tracked<Spy>(0, tracker);
+		size_t marker = allocator.save();
+
+		allocator.make_tracked<Spy>(1, tracker);
+		allocator.make_tracked<Spy>(2, tracker);
+		allocator.restore(marker);
+
+		REQUIRE(tracker.size() == 2);
+		CHECK(tracker[0] == 2);
+		CHECK(tracker[1] == 1);
+
+		tracker.clear();
+	}
+
+	REQUIRE(tracker.size() == 1);
+	CHECK(tracker[0] == 0);
 }
