@@ -1,14 +1,22 @@
 name: ci
 on: [push, pull_request]
 jobs:
-  linux-gcc:
-    runs-on: ubuntu-latest
+  build-and-test:
+    name: ${{ matrix.compiler }} on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, compiler: g++ }
+          - { os: ubuntu-latest, compiler: clang++ }
+          - { os: windows-latest, compiler: cl }
+    runs-on: ${{ matrix.os }}
 
     steps:
       - uses: actions/checkout@v7
       - name: configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=${{ matrix.compiler }}
       - name: build
-        run: cmake --build build
+        run: cmake --build build --config Debug
       - name: test
-        run: ctest --test-dir build --output-on-failure
+        run: ctest --test-dir build  -C Debug --output-on-failure
