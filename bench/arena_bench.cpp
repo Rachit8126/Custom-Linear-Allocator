@@ -1,6 +1,8 @@
 #include <arena/LinearAllocator.hpp>
 #include <benchmark/benchmark.h>
+#include <cstddef>
 #include <cstdlib>
+#include <memory_resource>
 #include <vector>
 
 static void BM_ArenaAlloc(benchmark::State& state)
@@ -66,7 +68,29 @@ static void BM_Malloc(benchmark::State& state)
 	}
 }
 
+static void BM_Monotonic(benchmark::State& state)
+{
+	const auto length = state.range(0);
+
+	std::vector<std::byte> buffer_v(length * 1000);
+
+	for (auto _ : state)
+	{
+		std::pmr::monotonic_buffer_resource pool(buffer_v.data(), buffer_v.size(), std::pmr::null_memory_resource());
+
+		for (int i = 0; i < 1000; i++)
+		{
+			void* p = pool.allocate(length);
+			benchmark::DoNotOptimize(p);
+		}
+
+		pool.release();
+	}
+
+}
+
 BENCHMARK(BM_ArenaAlloc)->Arg(16)->Arg(64)->Arg(256);
+BENCHMARK(BM_Monotonic)->Arg(16)->Arg(64)->Arg(256);
 BENCHMARK(BM_NewDelete)->Arg(16)->Arg(64)->Arg(256);
 BENCHMARK(BM_Malloc)->Arg(16)->Arg(64)->Arg(256);
 BENCHMARK_MAIN();
