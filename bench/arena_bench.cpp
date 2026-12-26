@@ -5,17 +5,54 @@
 #include <memory_resource>
 #include <vector>
 
+static std::vector<size_t> make_sizes(size_t length)
+{
+	const size_t pattern[] = { 16, 64, 256 };
+	std::vector<size_t> result(1000);
+
+	if (length == 0)
+	{
+		for (size_t i = 0; i < result.size(); i++)
+		{
+			result[i] = pattern[i % 3];
+		}
+
+		return result;
+	}
+
+	for (size_t i = 0; i < result.size(); i++)
+	{
+		result[i] = length;
+	}
+
+	return result;
+}
+
+static size_t total_of(const std::vector<size_t>& sizes)
+{
+	size_t total = 0;
+
+	for (auto& size : sizes)
+	{
+		total += size;
+	}
+
+	return total;
+}
+
 static void BM_ArenaAlloc(benchmark::State& state)
 {
 	const auto length = state.range(0);
 
-	arena::LinearAllocator allocator(length * 1000);
+	std::vector<size_t> sizes = make_sizes(length);
+
+	arena::LinearAllocator allocator(total_of(sizes));
 
 	for (auto _ : state)
 	{
 		for (int i = 0; i < 1000; i++)
 		{
-			void* p = allocator.allocate(length);
+			void* p = allocator.allocate(sizes[i]);
 			benchmark::DoNotOptimize(p);
 		}
 
@@ -30,11 +67,13 @@ static void BM_NewDelete(benchmark::State& state)
 
 	std::vector<void*> v(1000);
 
+	std::vector<size_t> sizes = make_sizes(length);
+
 	for (auto _ : state)
 	{
 		for (size_t i = 0; i < 1000; i++)
 		{
-			void* ptr = ::operator new(length);
+			void* ptr = ::operator new(sizes[i]);
 			v[i] = ptr;
 			benchmark::DoNotOptimize(ptr);
 		}
@@ -52,11 +91,13 @@ static void BM_Malloc(benchmark::State& state)
 
 	std::vector<void*> v(1000);
 
+	std::vector<size_t> sizes = make_sizes(length);
+
 	for (auto _ : state)
 	{
 		for (size_t i = 0; i < 1000; i++)
 		{
-			void* ptr = std::malloc(length);
+			void* ptr = std::malloc(sizes[i]);
 			v[i] = ptr;
 			benchmark::DoNotOptimize(ptr);
 		}
@@ -72,7 +113,9 @@ static void BM_Monotonic(benchmark::State& state)
 {
 	const auto length = state.range(0);
 
-	std::vector<std::byte> buffer_v(length * 1000);
+	std::vector<size_t> sizes = make_sizes(length);
+
+	std::vector<std::byte> buffer_v(total_of(sizes));
 
 	for (auto _ : state)
 	{
@@ -80,7 +123,7 @@ static void BM_Monotonic(benchmark::State& state)
 
 		for (int i = 0; i < 1000; i++)
 		{
-			void* p = pool.allocate(length);
+			void* p = pool.allocate(sizes[i]);
 			benchmark::DoNotOptimize(p);
 		}
 
@@ -89,8 +132,8 @@ static void BM_Monotonic(benchmark::State& state)
 
 }
 
-BENCHMARK(BM_ArenaAlloc)->Arg(16)->Arg(64)->Arg(256);
-BENCHMARK(BM_Monotonic)->Arg(16)->Arg(64)->Arg(256);
-BENCHMARK(BM_NewDelete)->Arg(16)->Arg(64)->Arg(256);
-BENCHMARK(BM_Malloc)->Arg(16)->Arg(64)->Arg(256);
+BENCHMARK(BM_ArenaAlloc)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
+BENCHMARK(BM_Monotonic)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
+BENCHMARK(BM_NewDelete)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
+BENCHMARK(BM_Malloc)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
 BENCHMARK_MAIN();
