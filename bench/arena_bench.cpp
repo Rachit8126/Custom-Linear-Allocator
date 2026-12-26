@@ -1,5 +1,6 @@
 #include <arena/LinearAllocator.hpp>
 #include <benchmark/benchmark.h>
+#include <vector>
 
 static void BM_ArenaAlloc(benchmark::State& state)
 {
@@ -19,5 +20,29 @@ static void BM_ArenaAlloc(benchmark::State& state)
 	}
 
 }
+
+static void BM_NewDelete(benchmark::State& state)
+{
+	const auto length = state.range(0);
+
+	std::vector<void*> v(1000);
+
+	for (auto _ : state)
+	{
+		for (size_t i = 0; i < 1000; i++)
+		{
+			void* ptr = ::operator new(length);
+			v[i] = ptr;
+			benchmark::DoNotOptimize(ptr);
+		}
+
+		for (auto ptr : v)
+		{
+			::operator delete(ptr);
+		}
+	}
+}
+
 BENCHMARK(BM_ArenaAlloc)->Arg(16)->Arg(64)->Arg(256);
+BENCHMARK(BM_NewDelete)->Arg(16)->Arg(64)->Arg(256);
 BENCHMARK_MAIN();
