@@ -292,14 +292,3 @@ TEST_CASE("pmr arena test")
 
 	CHECK_THROWS_AS(v2.reserve(1000), std::bad_alloc);
 }
-
-TEST_CASE("temp")
-{
-	int* arr = new int[] {1, 2, 3, 4};
-
-	int temp = arr[4];
-
-	CHECK(temp == temp);
-
-	delete[] arr;
-}
