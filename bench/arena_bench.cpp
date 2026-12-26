@@ -1,14 +1,23 @@
+#include <arena/LinearAllocator.hpp>
 #include <benchmark/benchmark.h>
-#include <string>
 
-static void BM_MakeString(benchmark::State& state)
+static void BM_ArenaAlloc(benchmark::State& state)
 {
-	for (auto _ : state)                 // only this loop is timed
+	const auto length = state.range(0);
+
+	arena::LinearAllocator allocator(length * 1000);
+
+	for (auto _ : state)
 	{
-		std::string s(100, 'x');         // the work being measured
-		char* p = s.data();
-		benchmark::DoNotOptimize(p);     // "someone may use this"
+		for (int i = 0; i < 1000; i++)
+		{
+			void* p = allocator.allocate(length);
+			benchmark::DoNotOptimize(p);
+		}
+
+		allocator.reset();
 	}
+
 }
-BENCHMARK(BM_MakeString);                // register the benchmark
+BENCHMARK(BM_ArenaAlloc)->Arg(16)->Arg(64)->Arg(256);
 BENCHMARK_MAIN();
