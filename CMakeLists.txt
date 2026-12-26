@@ -50,4 +50,22 @@ if(PROJECT_IS_TOP_LEVEL)
 
     enable_testing()
     add_test(NAME arena_tests COMMAND arena_tests)
+
+    option(ARENA_BUILD_BENCHMARKS "Build the benchmark tools for arena" OFF)
+
+    if(ARENA_BUILD_BENCHMARKS)
+        set(BENCHMARK_ENABLE_TESTING OFF)
+        set(BENCHMARK_ENABLE_INSTALL OFF)
+
+        FetchContent_Declare(
+            google_benchmark
+            GIT_REPOSITORY https://github.com/google/benchmark.git
+            GIT_TAG v1.10.0
+        )
+
+        FetchContent_MakeAvailable(google_benchmark)
+
+        add_executable(arena_bench bench/arena_bench.cpp)
+        target_link_libraries(arena_bench PRIVATE benchmark::benchmark arena::arena)
+    endif()
 endif()
