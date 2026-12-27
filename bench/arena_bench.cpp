@@ -147,9 +147,59 @@ static void BM_Control(benchmark::State& state)
 	}
 }
 
+struct Node
+{
+	int value;
+	Node* next;
+
+	Node(int value) : value(value)
+	{
+		next = nullptr;
+	}
+};
+
+static void BM_TraverseArena(benchmark::State& state)
+{
+	const auto count = state.range(0);
+
+	arena::LinearAllocator allocator(count * sizeof(Node));
+
+	std::vector<Node*> nodes;
+
+	for (std::int64_t i = 0; i < count; i++)
+	{
+		Node* node = allocator.make<Node>(10);
+		nodes.push_back(node);
+	}
+
+	for (std::int64_t i = 1; i < count; i++)
+	{
+		nodes[i - 1]->next = nodes[i];
+	}
+
+	for (auto _ : state)
+	{
+		int sum = 0;
+		Node* node = nodes[0];
+
+		while (node != nullptr)
+		{
+			sum += node->value;
+			node = node->next;
+		}
+
+		benchmark::DoNotOptimize(sum);
+	}
+
+	state.SetItemsProcessed(state.iterations() * count);
+}
+
 BENCHMARK(BM_ArenaAlloc)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
 BENCHMARK(BM_Monotonic)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
 BENCHMARK(BM_NewDelete)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
 BENCHMARK(BM_Malloc)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
 BENCHMARK(BM_Control)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
+
+BENCHMARK(BM_TraverseArena)->Arg(1000)->Arg(10000)->Arg(100000)->Arg(1000000);
+
 BENCHMARK_MAIN();
