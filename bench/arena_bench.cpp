@@ -333,6 +333,45 @@ static void BM_FrameArena(benchmark::State& state)
 	SetTimeCounters(frameTimes, state);
 }
 
+static void BM_FrameHeap(benchmark::State& state)
+{
+	std::vector<Particle*> particles(10000);
+	std::vector<double> frameTimes;
+	frameTimes.reserve(10000);
+
+	for (auto _ : state)
+	{
+		float sum = 0;
+		auto start = std::chrono::steady_clock::now();
+
+		for (size_t i = 0; i < particles.size(); i++)
+		{
+			particles[i] = new Particle(0, 0, 5, 5);
+		}
+
+		for (size_t i = 0; i < particles.size(); i++)
+		{
+			particles[i]->x += particles[i]->vx;
+			particles[i]->y += particles[i]->vy;
+
+			sum += particles[i]->x;
+		}
+
+		benchmark::DoNotOptimize(sum);
+
+		for (auto& particle : particles)
+		{
+			delete particle;
+		}
+
+		auto end = std::chrono::steady_clock::now();
+
+		frameTimes.push_back(std::chrono::duration<double, std::micro>(end - start).count());
+	}
+
+	SetTimeCounters(frameTimes, state);
+}
+
 BENCHMARK(BM_ArenaAlloc)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
 BENCHMARK(BM_Monotonic)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
 BENCHMARK(BM_NewDelete)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
@@ -344,5 +383,6 @@ BENCHMARK(BM_TraverseHeap)->Arg(1000)->Arg(10000)->Arg(100000)->Arg(1000000);
 BENCHMARK(BM_TraverseHeapScattered)->Arg(1000)->Arg(10000)->Arg(100000)->Arg(1000000);
 
 BENCHMARK(BM_FrameArena)->Iterations(10000);
+BENCHMARK(BM_FrameHeap)->Iterations(10000);
 
 BENCHMARK_MAIN();
