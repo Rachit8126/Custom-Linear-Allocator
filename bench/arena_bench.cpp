@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <arena/LinearAllocator.hpp>
 #include <benchmark/benchmark.h>
+#include <chrono>
 #include <cstddef>
 #include <cstdlib>
 #include <memory_resource>
@@ -269,6 +270,69 @@ static void BM_TraverseHeapScattered(benchmark::State& state)
 	state.SetItemsProcessed(state.iterations() * count);
 }
 
+struct Particle
+{
+	float x, y, vx, vy;
+
+	Particle(float x, float y, float vx, float vy)
+	{
+		this->x = x;
+		this->y = y;
+		this->vx = vx;
+		this->vy = vy;
+	}
+};
+
+static void SetTimeCounters(std::vector<double>& frameTimes, benchmark::State& state)
+{
+	std::sort(frameTimes.begin(), frameTimes.end());
+
+	double p50_us = frameTimes[frameTimes.size() / 2];
+	double p99_us = frameTimes[frameTimes.size() * 99 / 100];
+	double max_us = frameTimes.back();
+
+	state.counters["p50_us"] = p50_us;
+	state.counters["p99_us"] = p99_us;
+	state.counters["max_us"] = max_us;
+}
+
+static void BM_FrameArena(benchmark::State& state)
+{
+	arena::LinearAllocator allocator(10000 * sizeof(Particle));
+
+	std::vector<Particle*> particles(10000);
+	std::vector<double> frameTimes;
+	frameTimes.reserve(10000);
+
+	for (auto _ : state)
+	{
+		float sum = 0;
+		auto start = std::chrono::steady_clock::now();
+
+		for (size_t i = 0; i < particles.size(); i++)
+		{
+			particles[i] = allocator.make<Particle>(0, 0, 5, 5);
+		}
+
+		for (size_t i = 0; i < particles.size(); i++)
+		{
+			particles[i]->x += particles[i]->vx;
+			particles[i]->y += particles[i]->vy;
+
+			sum += particles[i]->x;
+		}
+
+		benchmark::DoNotOptimize(sum);
+		allocator.reset();
+
+		auto end = std::chrono::steady_clock::now();
+
+		frameTimes.push_back(std::chrono::duration<double, std::micro>(end - start).count());
+	}
+
+	SetTimeCounters(frameTimes, state);
+}
+
 BENCHMARK(BM_ArenaAlloc)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
 BENCHMARK(BM_Monotonic)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
 BENCHMARK(BM_NewDelete)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
@@ -278,5 +342,7 @@ BENCHMARK(BM_Control)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
 BENCHMARK(BM_TraverseArena)->Arg(1000)->Arg(10000)->Arg(100000)->Arg(1000000);
 BENCHMARK(BM_TraverseHeap)->Arg(1000)->Arg(10000)->Arg(100000)->Arg(1000000);
 BENCHMARK(BM_TraverseHeapScattered)->Arg(1000)->Arg(10000)->Arg(100000)->Arg(1000000);
+
+BENCHMARK(BM_FrameArena)->Iterations(10000);
 
 BENCHMARK_MAIN();
