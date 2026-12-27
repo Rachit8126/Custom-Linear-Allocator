@@ -1,8 +1,10 @@
+#include <algorithm>
 #include <arena/LinearAllocator.hpp>
 #include <benchmark/benchmark.h>
 #include <cstddef>
 #include <cstdlib>
 #include <memory_resource>
+#include <random>
 #include <vector>
 
 static std::vector<size_t> make_sizes(size_t length)
@@ -158,6 +160,28 @@ struct Node
 	}
 };
 
+static int TraverseAndSum(Node* start)
+{
+	int sum = 0;
+	Node* node = start;
+
+	while (node != nullptr)
+	{
+		sum += node->value;
+		node = node->next;
+	}
+
+	return sum;
+}
+
+static void LinkNodes(std::vector<Node*>& nodes)
+{
+	for (size_t i = 1; i < nodes.size(); i++)
+	{
+		nodes[i - 1]->next = nodes[i];
+	}
+}
+
 static void BM_TraverseArena(benchmark::State& state)
 {
 	const auto count = state.range(0);
@@ -172,23 +196,74 @@ static void BM_TraverseArena(benchmark::State& state)
 		nodes.push_back(node);
 	}
 
-	for (std::int64_t i = 1; i < count; i++)
-	{
-		nodes[i - 1]->next = nodes[i];
-	}
+	LinkNodes(nodes);
 
 	for (auto _ : state)
 	{
-		int sum = 0;
-		Node* node = nodes[0];
-
-		while (node != nullptr)
-		{
-			sum += node->value;
-			node = node->next;
-		}
+		int sum = TraverseAndSum(nodes[0]);
 
 		benchmark::DoNotOptimize(sum);
+	}
+
+	state.SetItemsProcessed(state.iterations() * count);
+}
+
+static void BM_TraverseHeap(benchmark::State& state)
+{
+	const auto count = state.range(0);
+
+	std::vector<Node*> nodes;
+
+	for (std::int64_t i = 0; i < count; i++)
+	{
+		Node* node = new Node(10);
+		nodes.push_back(node);
+	}
+
+	LinkNodes(nodes);
+
+	for (auto _ : state)
+	{
+		int sum = TraverseAndSum(nodes[0]);
+
+		benchmark::DoNotOptimize(sum);
+	}
+
+	for (auto& node : nodes)
+	{
+		delete node;
+	}
+
+	state.SetItemsProcessed(state.iterations() * count);
+}
+
+static void BM_TraverseHeapScattered(benchmark::State& state)
+{
+	const auto count = state.range(0);
+
+	std::vector<Node*> nodes;
+
+	for (std::int64_t i = 0; i < count; i++)
+	{
+		Node* node = new Node(10);
+		nodes.push_back(node);
+	}
+
+	std::mt19937 rng(45);
+	std::shuffle(nodes.begin(), nodes.end(), rng);
+
+	LinkNodes(nodes);
+
+	for (auto _ : state)
+	{
+		int sum = TraverseAndSum(nodes[0]);
+
+		benchmark::DoNotOptimize(sum);
+	}
+
+	for (auto& node : nodes)
+	{
+		delete node;
 	}
 
 	state.SetItemsProcessed(state.iterations() * count);
@@ -201,5 +276,7 @@ BENCHMARK(BM_Malloc)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
 BENCHMARK(BM_Control)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
 
 BENCHMARK(BM_TraverseArena)->Arg(1000)->Arg(10000)->Arg(100000)->Arg(1000000);
+BENCHMARK(BM_TraverseHeap)->Arg(1000)->Arg(10000)->Arg(100000)->Arg(1000000);
+BENCHMARK(BM_TraverseHeapScattered)->Arg(1000)->Arg(10000)->Arg(100000)->Arg(1000000);
 
 BENCHMARK_MAIN();
