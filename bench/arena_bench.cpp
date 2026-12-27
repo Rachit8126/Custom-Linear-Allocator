@@ -58,7 +58,6 @@ static void BM_ArenaAlloc(benchmark::State& state)
 
 		allocator.reset();
 	}
-
 }
 
 static void BM_NewDelete(benchmark::State& state)
@@ -132,8 +131,25 @@ static void BM_Monotonic(benchmark::State& state)
 
 }
 
+static void BM_Control(benchmark::State& state)
+{
+	const auto length = state.range(0);
+
+	std::vector<size_t> sizes = make_sizes(length);
+
+	for (auto _ : state)
+	{
+		for (int i = 0; i < 1000; i++)
+		{
+			size_t size = sizes[i];
+			benchmark::DoNotOptimize(size);
+		}
+	}
+}
+
 BENCHMARK(BM_ArenaAlloc)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
 BENCHMARK(BM_Monotonic)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
 BENCHMARK(BM_NewDelete)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
 BENCHMARK(BM_Malloc)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
+BENCHMARK(BM_Control)->Arg(0)->Arg(16)->Arg(64)->Arg(256);
 BENCHMARK_MAIN();
