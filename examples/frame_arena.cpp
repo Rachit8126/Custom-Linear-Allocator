@@ -1,57 +1,45 @@
 #include <arena/LinearAllocator.hpp>
-#include <arena/PmrArena.hpp>
-#include <arena/ScopedMarker.hpp>
+#include <cstddef>
 #include <iostream>
-#include <unordered_map>
 
-class TestClass
+struct Particle
 {
-private:
-	int value = 0;
-	bool shouldPrint = false;
-public:
-	TestClass(int n, bool shouldPrint)
+	float x, y, vx, vy;
+
+	Particle() = default;
+
+	Particle(float x, float y, float vx, float vy) : x(x), y(y), vx(vx), vy(vy)
 	{
-		value = n;
-		this->shouldPrint = shouldPrint;
-	}
 
-	void CalculateFactorial() const
-	{
-		long long factorial = 1;
-
-		for (int i = 1; i <= value; i++)
-		{
-			factorial *= i;
-		}
-
-		if (shouldPrint)
-		{
-			std::cout << "Factorial of " << value << " is: " << factorial << std::endl;
-		}
 	}
 };
 
-static void DefaultAllocatorExample()
-{
-	arena::LinearAllocator allocator(1024 * 1024 * 100); // 100 MB
-
-	for (int i = 0; i < 100000; i++)
-	{
-		TestClass* test = allocator.make<TestClass>(10, false);
-		test->CalculateFactorial();
-	}
-
-	size_t usageBefore = allocator.used();
-	std::cout << "Usage before: " << usageBefore << "\n";
-
-	allocator.reset();
-
-	size_t usageAfter = allocator.used();
-	std::cout << "Usage after: " << usageAfter << "\n";
-}
-
 int main()
 {
-	DefaultAllocatorExample();
+	const std::size_t count = 10000;
+
+	arena::LinearAllocator allocator(count * sizeof(Particle));
+
+	for (std::size_t frame = 0; frame < 10; frame++)
+	{
+		Particle* particles = allocator.make_array<Particle>(count);
+
+		for (size_t i = 0; i < count; i++)
+		{
+			particles[i].vx = 1;
+			particles[i].vy = 1;
+		}
+
+		for (std::size_t j = 0; j < count; j++)
+		{
+			particles[j].x += particles[j].vx;
+			particles[j].y += particles[j].vy;
+		}
+
+		std::cout << "Frame Number: " << frame << "; " << "Used: " << allocator.used() << "\n";
+
+		allocator.reset();
+
+		std::cout << "Frame Number: " << frame << "; " << "Used after reset: " << allocator.used() << "\n";
+	}
 }
