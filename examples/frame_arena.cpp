@@ -24,7 +24,7 @@ int main()
 	{
 		Particle* particles = allocator.make_array<Particle>(count);
 
-		for (size_t i = 0; i < count; i++)
+		for (std::size_t i = 0; i < count; i++)
 		{
 			particles[i].vx = 1;
 			particles[i].vy = 1;
