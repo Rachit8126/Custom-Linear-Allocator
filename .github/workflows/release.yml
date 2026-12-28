@@ -1,0 +1,29 @@
+name: release
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+  
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++
+      - name: build
+        run: cmake --build build --config Release
+      - name: test
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: package
+        run: |
+             cmake --install build --prefix arena-${{ github.ref_name }}
+             cp LICENSE arena-${{ github.ref_name }}/
+             zip -r arena-${{ github.ref_name }}.zip arena-${{ github.ref_name }}
+             tar -czf arena-${{ github.ref_name }}.tar.gz arena-${{ github.ref_name }}
+      - name: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create ${{ github.ref_name }} arena-${{ github.ref_name }}.zip arena-${{ github.ref_name }}.tar.gz --generate-notes
