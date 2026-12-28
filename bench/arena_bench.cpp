@@ -3,19 +3,20 @@
 #include <benchmark/benchmark.h>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <memory_resource>
 #include <random>
 #include <vector>
 
-static std::vector<size_t> make_sizes(size_t length)
+static std::vector<std::size_t> make_sizes(std::size_t length)
 {
-	const size_t pattern[] = { 16, 64, 256 };
-	std::vector<size_t> result(1000);
+	const std::size_t pattern[] = { 16, 64, 256 };
+	std::vector<std::size_t> result(1000);
 
 	if (length == 0)
 	{
-		for (size_t i = 0; i < result.size(); i++)
+		for (std::size_t i = 0; i < result.size(); i++)
 		{
 			result[i] = pattern[i % 3];
 		}
@@ -23,7 +24,7 @@ static std::vector<size_t> make_sizes(size_t length)
 		return result;
 	}
 
-	for (size_t i = 0; i < result.size(); i++)
+	for (std::size_t i = 0; i < result.size(); i++)
 	{
 		result[i] = length;
 	}
@@ -31,9 +32,9 @@ static std::vector<size_t> make_sizes(size_t length)
 	return result;
 }
 
-static size_t total_of(const std::vector<size_t>& sizes)
+static std::size_t total_of(const std::vector<std::size_t>& sizes)
 {
-	size_t total = 0;
+	std::size_t total = 0;
 
 	for (auto& size : sizes)
 	{
@@ -47,7 +48,7 @@ static void BM_ArenaAlloc(benchmark::State& state)
 {
 	const auto length = state.range(0);
 
-	std::vector<size_t> sizes = make_sizes(length);
+	std::vector<std::size_t> sizes = make_sizes(length);
 
 	arena::LinearAllocator allocator(total_of(sizes));
 
@@ -69,11 +70,11 @@ static void BM_NewDelete(benchmark::State& state)
 
 	std::vector<void*> v(1000);
 
-	std::vector<size_t> sizes = make_sizes(length);
+	std::vector<std::size_t> sizes = make_sizes(length);
 
 	for (auto _ : state)
 	{
-		for (size_t i = 0; i < 1000; i++)
+		for (std::size_t i = 0; i < 1000; i++)
 		{
 			void* ptr = ::operator new(sizes[i]);
 			v[i] = ptr;
@@ -93,11 +94,11 @@ static void BM_Malloc(benchmark::State& state)
 
 	std::vector<void*> v(1000);
 
-	std::vector<size_t> sizes = make_sizes(length);
+	std::vector<std::size_t> sizes = make_sizes(length);
 
 	for (auto _ : state)
 	{
-		for (size_t i = 0; i < 1000; i++)
+		for (std::size_t i = 0; i < 1000; i++)
 		{
 			void* ptr = std::malloc(sizes[i]);
 			v[i] = ptr;
@@ -115,7 +116,7 @@ static void BM_Monotonic(benchmark::State& state)
 {
 	const auto length = state.range(0);
 
-	std::vector<size_t> sizes = make_sizes(length);
+	std::vector<std::size_t> sizes = make_sizes(length);
 
 	std::vector<std::byte> buffer_v(total_of(sizes));
 
@@ -138,13 +139,13 @@ static void BM_Control(benchmark::State& state)
 {
 	const auto length = state.range(0);
 
-	std::vector<size_t> sizes = make_sizes(length);
+	std::vector<std::size_t> sizes = make_sizes(length);
 
 	for (auto _ : state)
 	{
 		for (int i = 0; i < 1000; i++)
 		{
-			size_t size = sizes[i];
+			std::size_t size = sizes[i];
 			benchmark::DoNotOptimize(size);
 		}
 	}
@@ -177,7 +178,7 @@ static int TraverseAndSum(Node* start)
 
 static void LinkNodes(std::vector<Node*>& nodes)
 {
-	for (size_t i = 1; i < nodes.size(); i++)
+	for (std::size_t i = 1; i < nodes.size(); i++)
 	{
 		nodes[i - 1]->next = nodes[i];
 	}
@@ -309,12 +310,12 @@ static void BM_FrameArena(benchmark::State& state)
 		float sum = 0;
 		auto start = std::chrono::steady_clock::now();
 
-		for (size_t i = 0; i < particles.size(); i++)
+		for (std::size_t i = 0; i < particles.size(); i++)
 		{
 			particles[i] = allocator.make<Particle>(0, 0, 5, 5);
 		}
 
-		for (size_t i = 0; i < particles.size(); i++)
+		for (std::size_t i = 0; i < particles.size(); i++)
 		{
 			particles[i]->x += particles[i]->vx;
 			particles[i]->y += particles[i]->vy;
@@ -344,12 +345,12 @@ static void BM_FrameHeap(benchmark::State& state)
 		float sum = 0;
 		auto start = std::chrono::steady_clock::now();
 
-		for (size_t i = 0; i < particles.size(); i++)
+		for (std::size_t i = 0; i < particles.size(); i++)
 		{
 			particles[i] = new Particle(0, 0, 5, 5);
 		}
 
-		for (size_t i = 0; i < particles.size(); i++)
+		for (std::size_t i = 0; i < particles.size(); i++)
 		{
 			particles[i]->x += particles[i]->vx;
 			particles[i]->y += particles[i]->vy;
