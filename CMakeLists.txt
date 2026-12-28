@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)     
-project(arena LANGUAGES CXX)
+project(arena VERSION 1.0.0 LANGUAGES CXX)
 
 add_library(arena INTERFACE)
 add_library(arena::arena ALIAS arena)
@@ -25,6 +25,15 @@ configure_package_config_file(
     ${CMAKE_CURRENT_BINARY_DIR}/arenaConfig.cmake
     INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/arena
 )
+
+write_basic_package_version_file(
+    ${CMAKE_CURRENT_BINARY_DIR}/arenaConfigVersion.cmake
+    COMPATIBILITY SameMajorVersion
+    ARCH_INDEPENDENT
+)
+
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/arenaConfigVersion.cmake
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/arena)
 
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/arenaConfig.cmake
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/arena)

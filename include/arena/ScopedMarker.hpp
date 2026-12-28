@@ -14,7 +14,7 @@ namespace arena
 		ScopedMarker& operator=(const ScopedMarker&) = delete;
 	private:
 		LinearAllocator& m_allocator;
-		const size_t m_offset;
+		const std::size_t m_offset;
 	};
 
 	inline ScopedMarker::ScopedMarker(LinearAllocator& allocator) : m_allocator(allocator), m_offset(m_allocator.save())
