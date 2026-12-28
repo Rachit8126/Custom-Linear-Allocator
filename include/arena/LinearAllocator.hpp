@@ -13,7 +13,7 @@ namespace arena
 	class LinearAllocator
 	{
 	public:
-		LinearAllocator(size_t capacity);
+		LinearAllocator(std::size_t capacity);
 
 		LinearAllocator(LinearAllocator&& o) noexcept;
 		LinearAllocator& operator=(LinearAllocator&& o) noexcept;
@@ -23,21 +23,21 @@ namespace arena
 
 		~LinearAllocator();
 
-		void* allocate(size_t size, size_t alignment = alignof(std::max_align_t));
+		void* allocate(std::size_t size, std::size_t alignment = alignof(std::max_align_t));
 
-		void* try_allocate(size_t size, size_t alignment = alignof(std::max_align_t)) noexcept;
+		void* try_allocate(std::size_t size, std::size_t alignment = alignof(std::max_align_t)) noexcept;
 
 		void reset() noexcept;
 
-		size_t save() const noexcept;
+		std::size_t save() const noexcept;
 
-		void restore(size_t marker);
+		void restore(std::size_t marker);
 
-		size_t used() const noexcept;
-		size_t remaining() const noexcept;
-		size_t capacity() const noexcept;
+		std::size_t used() const noexcept;
+		std::size_t remaining() const noexcept;
+		std::size_t capacity() const noexcept;
 #ifndef NDEBUG
-		size_t peak() const noexcept;
+		std::size_t peak() const noexcept;
 #endif // !NDEBUG
 
 
@@ -70,18 +70,18 @@ namespace arena
 		}
 
 		template<typename T>
-		T* make_array(size_t count)
+		T* make_array(std::size_t count)
 		{
 			static_assert(std::is_trivially_destructible_v <T>, "use make_tracked, or a trivially destructible type");
 
-			if (count > (std::numeric_limits<size_t>::max() / sizeof(T)))
+			if (count > (std::numeric_limits<std::size_t>::max() / sizeof(T)))
 			{
 				throw std::bad_alloc();
 			}
 
 			void* mem = allocate(sizeof(T) * count, alignof(T));
 			T* arr = static_cast<T*>(mem);
-			for (size_t i = 0; i < count; ++i)
+			for (std::size_t i = 0; i < count; ++i)
 				new (arr + i) T();
 			return arr;
 		}
@@ -96,9 +96,9 @@ namespace arena
 		};
 
 		std::byte* m_buffer;
-		size_t     m_capacity;
-		size_t     m_offset;
-		size_t m_peak = 0;
+		std::size_t     m_capacity;
+		std::size_t     m_offset;
+		std::size_t m_peak = 0;
 
 
 		Record* m_head = nullptr;
@@ -113,7 +113,7 @@ namespace arena
 		static void fill_memory(std::byte* start, std::byte* end) noexcept;
 	};
 
-	inline LinearAllocator::LinearAllocator(size_t capacity) : m_capacity(capacity), m_offset(0)
+	inline LinearAllocator::LinearAllocator(std::size_t capacity) : m_capacity(capacity), m_offset(0)
 	{
 		m_buffer = static_cast<std::byte*>(::operator new(m_capacity));
 	}
@@ -166,7 +166,7 @@ namespace arena
 		::operator delete(m_buffer);
 	}
 
-	inline void* LinearAllocator::try_allocate(size_t size, size_t alignment) noexcept
+	inline void* LinearAllocator::try_allocate(std::size_t size, std::size_t alignment) noexcept
 	{
 		assert(alignment != 0 && "alignment must be non zero");
 		assert((alignment & (alignment - 1)) == 0 && "alignment must be power of two");
@@ -175,7 +175,7 @@ namespace arena
 
 		std::uintptr_t aligned = (current + alignment - 1) & ~(alignment - 1);
 
-		size_t padding = aligned - current;
+		std::size_t padding = aligned - current;
 
 		if (padding > remaining() || size > remaining() - padding)
 		{
@@ -194,7 +194,7 @@ namespace arena
 		return reinterpret_cast<void*>(aligned);
 	}
 
-	inline void* LinearAllocator::allocate(size_t size, size_t alignment)
+	inline void* LinearAllocator::allocate(std::size_t size, std::size_t alignment)
 	{
 		void* ptr = try_allocate(size, alignment);
 
@@ -217,12 +217,12 @@ namespace arena
 		m_offset = 0;
 	}
 
-	inline size_t LinearAllocator::save() const noexcept
+	inline std::size_t LinearAllocator::save() const noexcept
 	{
 		return m_offset;
 	}
 
-	inline void LinearAllocator::restore(size_t marker)
+	inline void LinearAllocator::restore(std::size_t marker)
 	{
 		assert(marker <= m_offset);
 
@@ -247,12 +247,12 @@ namespace arena
 		m_offset = marker;
 	}
 
-	inline size_t LinearAllocator::used()      const noexcept { return m_offset; }
-	inline size_t LinearAllocator::remaining() const noexcept { return m_capacity - m_offset; }
-	inline size_t LinearAllocator::capacity()  const noexcept { return m_capacity; }
+	inline std::size_t LinearAllocator::used()      const noexcept { return m_offset; }
+	inline std::size_t LinearAllocator::remaining() const noexcept { return m_capacity - m_offset; }
+	inline std::size_t LinearAllocator::capacity()  const noexcept { return m_capacity; }
 
 #ifndef NDEBUG
-	inline size_t LinearAllocator::peak() const noexcept
+	inline std::size_t LinearAllocator::peak() const noexcept
 	{
 		return m_peak;
 	}
@@ -277,7 +277,7 @@ namespace arena
 			return;
 		}
 
-		size_t size = end - start;
+		std::size_t size = end - start;
 
 		std::memset(start, DEBUG_FILL_BYTE, size);
 	}
