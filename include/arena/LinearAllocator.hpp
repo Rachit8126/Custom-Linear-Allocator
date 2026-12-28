@@ -13,7 +13,7 @@ namespace arena
 	class LinearAllocator
 	{
 	public:
-		LinearAllocator(std::size_t capacity);
+		explicit LinearAllocator(std::size_t capacity);
 
 		LinearAllocator(LinearAllocator&& o) noexcept;
 		LinearAllocator& operator=(LinearAllocator&& o) noexcept;
